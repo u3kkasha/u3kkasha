@@ -59,6 +59,7 @@ snip -- go test ./...
 ```
 
 This applies to all shell commands. Snip filters verbose output while preserving errors and essential information.
+You can bypass the Snip proxy and run a command directly when you want to see its unfiltered output.
 
 <!-- CODEGRAPH_START -->
 
