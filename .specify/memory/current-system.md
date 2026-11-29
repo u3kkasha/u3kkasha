@@ -77,12 +77,13 @@ two mechanisms:
 - Other global skills are declared with an agent's native Home Manager option.
   `programs.codex.skills` includes every plugin skill with a `SKILL.md` from the official
   `dotnet/skills` repository, Modern Web Guidance, and the official Nuxt UI skill. Their
-  repositories are non-flake inputs declared in `flake.nix` and pinned by `flake.lock`;
-  `nix-skills` is also a locked input. .NET skill links include the plugin name and are
-  derived from the pinned catalog; plugin MCP servers and host-specific agents are not
-  installed. The scheduled/manual flake lock updater can refresh all these sources in its
-  pull request, where normal CI evaluates both hosts. OpenCode remains installed, but has
-  no global skills assigned.
+  repositories are non-flake pins in `.tack/pins.toml` and `.tack/pins.lock.json`; the
+  generated `.tack/default.nix` resolver exposes them to the flake. `nix-skills` is also a
+  Tack pin. .NET skill links include the plugin name and are derived by scanning the pinned
+  catalog at evaluation time; plugin MCP servers and host-specific agents are not installed.
+  These skill source pins therefore use evaluation-time fetching. The scheduled/manual Tack
+  updater refreshes pins in its pull request, where normal CI evaluates both hosts. OpenCode
+  remains installed, but has no global skills assigned.
 
 Home Manager links managed skill directories into agent-specific configuration paths;
 update them through their Nix source declarations rather than editing generated links.
@@ -103,14 +104,19 @@ checked-in `niri.kdl` source contains a marker where the bare-metal host supplie
 `eDP-1` mode and scale through the module's output fragment. Niri's idle resume action uses
 `niri msg action power-on-monitors`.
 
-Agent applications are selected explicitly from the pinned `llm-agents.nix` input.
+Agent applications are selected explicitly from the Tack-pinned `llm-agents.nix` input.
 Packaged MCP servers come from `mcp-servers-nix`; hosted servers remain explicit registry
 entries. Local MCP commands resolve to Nix store binaries rather than `npx`, `uvx`, or
 similar runtime resolvers. GitHub credentials are obtained by the GitHub MCP wrapper from
 `gh auth token` instead of being exported at shell startup. Managed Bash and Nushell
 shells also pass `gh auth token` to each `nix` invocation through process-scoped
 `NIX_CONFIG`; token lookup failure falls back to normal Nix execution, and existing
-`NIX_CONFIG` settings are preserved. The token is not stored in the flake or Nix store.
+`NIX_CONFIG` settings are preserved. This does not export a token to standalone `tack`;
+local authenticated Tack commands use `GH_TOKEN="$(gh auth token)" tack ...`. The CI updater
+provides `${{ github.token }}` as step-scoped `GH_TOKEN`. Tokens are not stored in the flake,
+Tack files, or Nix store. Home Manager 26.11 and Nixpkgs 27.05 intentionally remain
+mismatched on the Nixpkgs unstable branch; the warning is Home Manager's built-in release
+check, and no CI equality check or warning suppression is configured.
 
 Codex consumes the generated Home Manager MCP configuration through a tested merge path
 that keeps the user-owned `config.toml` writable. OpenCode consumes the central MCP
@@ -125,13 +131,21 @@ and in Nushell through a generated `nushell/autoload/devenv-hook.nu` file, along
 the existing direnv and nix-direnv integrations for both shells. Project trust remains
 explicit through `devenv allow` or `direnv allow`; use one activation method per project.
 
-Flake inputs are locked. `lib/internal/cache.nix` is the single source for the public
-nix-community, Numtide, Noctalia, and Niri daemon caches used by both hosts. The Niri
-module's duplicate cache declaration is disabled. Cache settings apply after NixOS
-activation; the flake does not duplicate cache values as bootstrap hints. Pull-request CI
-consumes the public `u3kkasha` Cachix cache without credentials or publishing; only trusted
-default-branch push and manual jobs receive its write token. Read-only CI checkouts do not
-persist GitHub credentials.
+Flake inputs are pinned by Tack: `.tack/pins.toml` declares source refs and follows,
+`.tack/pins.lock.json` records resolved revisions, and `.tack/default.nix` supplies the
+resolver. Direct pins are grouped as `system`, `desktop`, `agents`, and `tooling`; no global
+`all_follow` rules rewrite upstream input trees. `llm-agents.nix` keeps its own pinned
+Nixpkgs because its documentation states the Numtide cache only hits when using the Nixpkgs
+revision it ships with. Niri's stable/unstable Nixpkgs and Niri/Xwayland branch pairs remain
+distinct, and Noctalia keeps its own Nixpkgs input for its dedicated cache. `lib/internal/cache.nix`
+is the single source for the public nix-community, Numtide, Noctalia, and Niri caches used by
+both hosts; CI's Nix installer is configured with the same substituters and public keys,
+alongside the project Cachix cache. The Niri module's
+duplicate cache declaration is disabled. Cache settings apply after NixOS activation; the
+flake does not duplicate cache values as bootstrap hints. Pull-request CI consumes the public
+`u3kkasha` Cachix cache without credentials or publishing; only trusted default-branch push
+and manual jobs receive its write token. Read-only CI checkouts do not persist GitHub
+credentials.
 The bare-metal NixOS host trusts only `root` in the Nix daemon. On WSL, NixOS-WSL also
 trusts `ukasha`; trusted-user status is root-equivalent because it allows specifying
 additional binary caches and importing unsigned store objects. Wheel membership alone does
@@ -161,7 +175,15 @@ nh home switch .
 nh clean all
 nix fmt
 nix flake check
+tack look
+tack tree
+tack update [<pin-or-group>...]
 ```
+
+Tack is installed in the developer shell. `tack look` checks for updates without changing
+pins, `tack tree` inspects follows, and `tack update` updates all pins or a selected pin/group.
+Set `GH_TOKEN="$(gh auth token)"` for authenticated GitHub API access when invoking Tack
+directly; the shell's scoped Nix token wrapper only applies when invoking `nix`.
 
 The verification ladder is:
 
@@ -189,9 +211,12 @@ The pre-push hook runs formatting, Actionlint, unit tests, token-wrapper tests, 
 by `hostname` (`nixos` or `nixos-wsl`). Set `NIXOS_HOST` to one of those names to override detection.
 Cross-host configuration assertions and VM tests remain CI-oriented because of their cost.
 
-CI jobs have explicit timeouts, and the lock updater serializes access to its shared update branch.
-The weekly/manual lock update also refreshes all declared global skill-source inputs; normal
-pull-request checks evaluate those candidate sources for both hosts before merge.
+CI jobs have explicit timeouts, and the Tack updater serializes access to its shared update branch.
+The weekly pin update refreshes all declared inputs; a manual run can select `system`,
+`desktop`, `agents`, or `tooling`, while the default `all` scope refreshes every group. Normal
+pull-request checks evaluate candidate sources for both hosts before merge. The updater uses
+the `update_tack_pins` branch and may require a maintainer to approve PR workflows created
+with the repository `GITHUB_TOKEN`.
 Required evaluation plus all four system/VM matrix builds feed the failure-aware `CI Gate` required
 by the default-branch ruleset. Automated lock-update PRs publish an `nvd` bare-metal closure diff in
 the run summary. CI also checks Spec Kit governance; the same full workflow can be started manually.
