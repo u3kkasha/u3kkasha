@@ -1,11 +1,23 @@
-name: Update Flake
+name: Update Tack Pins
 on:
   schedule:
     - cron: "0 0 * * 4" # Every Thursday at midnight
-  workflow_dispatch: # Allows manual trigger from the Actions tab
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Tack pin group to update (scheduled runs always update all pins)"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - system
+          - desktop
+          - agents
+          - tooling
 
 concurrency:
-  group: update-flake-lock
+  group: update-tack-pins
   cancel-in-progress: false
 
 jobs:
@@ -20,10 +32,55 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
         with:
           extra-conf: "accept-flake-config = true"
-      - uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
-        with:
-          pr-title: "chore(nix): update flake.lock"
-          pr-labels: |
-            dependencies
-            nix
-          commit-msg: "chore(nix): update flake.lock"
+      - name: Update pins and create or refresh pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TACK_SCOPE: ${{ inputs.scope || 'all' }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$TACK_SCOPE" == "all" ]]; then
+            nix develop . --command tack update
+          else
+            nix develop . --command tack update "$TACK_SCOPE"
+          fi
+          if git diff --quiet -- .tack; then
+            echo "Tack pins are already current."
+            exit 0
+          fi
+
+          branch="update_tack_pins"
+          title="chore(nix): update Tack pins"
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
+          cat > "$body_file" <<EOF
+          Automated Tack pin update from [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+
+          Requested input scope: $TACK_SCOPE.
+          Review the pinned input changes and the required CI results before merging.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch --force-create "$branch"
+          git add .tack
+          git commit -m "$title"
+          git push --force --set-upstream origin "$branch"
+
+          if gh pr view "$branch" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh pr edit "$branch" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$title" \
+              --body-file "$body_file" \
+              --add-label dependencies \
+              --add-label nix
+          else
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base main \
+              --head "$branch" \
+              --title "$title" \
+              --body-file "$body_file" \
+              --label dependencies \
+              --label nix
+          fi

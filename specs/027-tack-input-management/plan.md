@@ -6,7 +6,7 @@
 
 ## Summary
 
-Replace native flake input locking with Tack's committed pin configuration, lock, and resolver while preserving all existing flake outputs, input sources, and follows relationships. Keep the Nixpkgs `nixos-unstable` branch and accept the current Home Manager/Nixpkgs release warning. Make Tack available in the developer shell and replace the native lock updater with a Tack update job that receives the built-in GitHub token as `GH_TOKEN`.
+Replace native flake input locking with Tack's committed pin configuration, lock, and resolver while preserving all existing flake outputs, input sources, and follows relationships. Group direct pins by system, desktop, agents, and tooling so operators can selectively inspect and update them. Keep source-specific Nixpkgs follows intact to preserve tested upstream branches and cache reuse. Provide `pkgs` explicitly to flake-parts because Tack pins are not native flake inputs. Keep the Nixpkgs `nixos-unstable` branch and accept the current Home Manager/Nixpkgs release warning. Make Tack available in the developer shell, use the configured public substituters in CI, and replace the native lock updater with a Tack update job that receives the built-in GitHub token as `GH_TOKEN`.
 
 ## Technical Context
 
@@ -26,7 +26,7 @@ Replace native flake input locking with Tack's committed pin configuration, lock
 
 **Rollback**: Revert the feature commits to restore the native `flake.lock`, native flake inputs, and update workflow. Existing NixOS generations remain available; no runtime state is changed.
 
-**Constraints**: Preserve `nixos-unstable`, every existing flake output, and all current direct `follows` edges. Do not apply Tack's suggested transitive follows automatically. Preserve the existing Home Manager 26.11 / Nixpkgs 27.05 warning as accepted while using unstable Nixpkgs.
+**Constraints**: Preserve `nixos-unstable`, every existing flake output, all current direct and transitive `follows` edges, Niri and Noctalia's cache-sensitive input trees, and the existing Home Manager 26.11 / Nixpkgs 27.05 warning. Do not collapse upstream input branches solely to reduce the apparent number of Nixpkgs revisions.
 
 ## Constitution Check
 
@@ -48,7 +48,7 @@ Replace native flake input locking with Tack's committed pin configuration, lock
 
 ### Target
 
-`.tack/pins.toml` declares the existing direct inputs and current follows relationships, `.tack/pins.lock.json` pins revisions, and `.tack/default.nix` resolves them for existing flake outputs. `flake.nix` imports the Tack set and retains its output definitions. The dev shell exposes `tack`. CI runs `tack update` with `GH_TOKEN: ${{ github.token }}` in the update step, then creates or updates a pin-update PR with the runner's GitHub CLI.
+`.tack/pins.toml` declares the existing direct inputs and current follows relationships, `.tack/pins.lock.json` pins revisions, and `.tack/default.nix` resolves them for existing flake outputs. `flake.nix` imports the Tack set, supplies `pkgs` explicitly to flake-parts, and retains its output definitions. The dev shell exposes `tack`. CI runs `tack update` with `GH_TOKEN: ${{ github.token }}` in the update step, then creates or updates a pin-update PR with the runner's GitHub CLI.
 
 ### Decision Rationale
 
@@ -62,9 +62,11 @@ The updater uses GitHub's built-in token and `gh` CLI rather than introducing a 
 .tack/pins.toml                    add declarative direct inputs and existing follows
 .tack/pins.lock.json               add resolved pins
 .tack/default.nix                  add generated resolver
-flake.nix                          consume Tack pins and add tack to developer shell
+flake.nix                          consume Tack pins, inject per-system pkgs, and add tack to developer shell
+treefmt.nix                        exclude Tack-generated resolver and lock files from formatting
 flake.lock                         remove obsolete native input lock
 .github/workflows/update-flake.yml replace native flake-lock updater with tack update + PR
+.github/workflows/verify.yml      configure the public substituters already used by both hosts
 specs/027-tack-input-management/*  feature design and implementation record
 .specify/memory/current-system.md  reconcile implemented workflow and policy
 ```
@@ -83,10 +85,10 @@ No external Action is added. `flake.lock` becomes obsolete once the Tack resolve
 
 ## Delivery and Recovery
 
-1. Convert the current native input declarations in a temporary copy and compare resolved pins against the existing lock; do not blindly apply `tack dedup` output.
+1. Convert the current native input declarations in a temporary copy and compare resolved pins against the existing lock; review `tack dedup` output against branch intent before changing follows.
 2. Add the committed Tack pin set and update the flake to consume it, then remove the superseded native lock.
-3. Add Tack to the developer shell, replace the scheduled/manual updater, and verify token scoping and PR creation behavior.
-4. Run targeted checks and both host builds; VM checks remain CI-oriented due to their cost.
+3. Add Tack to the developer shell, group pins for scoped maintenance, replace the scheduled/manual updater, and verify token scope.
+4. Configure CI with the public caches already trusted by both hosts, then run targeted checks and both host builds; VM checks remain CI-oriented due to their cost.
 5. Roll back by reverting the change commits; do not change state versions or Nixpkgs channel.
 
 ## Current-System Reconciliation
@@ -95,6 +97,7 @@ After implementation, update the documented pin/lock ownership, operator command
 
 ## Complexity Tracking
 
-| Complexity                                        | Why required                                                                         | Simpler alternative rejected because                                        |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Tack pin set and resolver alongside flake outputs | Required for Tack to lock and expose input sources to this established system flake. | Native `flake.lock` cannot provide Tack's pin inspection or graph analysis. |
+| Complexity                                        | Why required                                                                                               | Simpler alternative rejected because                                        |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Tack pin set and resolver alongside flake outputs | Required for Tack to lock and expose input sources to this established system flake.                       | Native `flake.lock` cannot provide Tack's pin inspection or graph analysis. |
+| Explicit per-system `pkgs` injection              | flake-parts normally finds Nixpkgs in native flake inputs, while Tack-managed pins are outside that graph. | Native flake input discovery fails evaluation after the migration.          |

@@ -12,16 +12,16 @@
 
 ### Problem
 
-The repository has many direct and transitive Nix inputs. The existing flake lock workflow provides reproducible pins and review PRs, but offers limited input update inspection and graph analysis.
+The repository has many direct and transitive Nix inputs. The existing flake lock workflow provides reproducible pins and review PRs, but offers limited input update inspection and graph analysis. Several upstream flakes also resolve separate copies of Nixpkgs, while CI does not currently use the public substituters already configured for both hosts.
 
 ### Desired Outcome
 
-Tack owns the pinned source set used by the system flake. Operators can inspect and selectively update pins, scheduled and manual CI runs create reviewable update pull requests, and both host configurations continue using the existing Nixpkgs unstable channel and Home Manager input.
+Tack owns the pinned source set used by the system flake. Operators can inspect and selectively update pins by system, desktop, agent, or tooling group, while source-specific Nixpkgs follows remain intact to preserve upstream compatibility and cache reuse. CI uses the public substituters configured for both hosts. Scheduled updates refresh all groups; manual runs can select a group. The accepted Home Manager/Nixpkgs release mismatch remains unchanged.
 
 ### Out of Scope
 
 - Enforcing or automatically correcting Home Manager and Nixpkgs release-version alignment. The current mismatch warning is accepted while retaining Nixpkgs unstable.
-- Automatically applying Tack's suggested transitive `follows` rules without compatibility review.
+- Automatically applying every Tack dedup suggestion without compatibility review.
 - Automatically applying system generations from CI.
 - Changing user or system state versions.
 
@@ -76,17 +76,19 @@ As the system maintainer, I can run the scheduled or manual update job and recei
 ### Functional Requirements
 
 - **FR-001**: The system flake MUST resolve all existing direct inputs through a committed Tack pin set and lock.
-- **FR-002**: The system flake MUST preserve its existing output names, host composition, Nixpkgs unstable source, and `follows` relationships.
+- **FR-002**: The system flake MUST preserve its existing output names, host composition, Nixpkgs unstable source, direct `follows` relationships, and Niri's distinct stable Nixpkgs input.
+- **FR-007**: The pin configuration MUST organize direct pins into `system`, `desktop`, `agents`, and `tooling` groups so operators can inspect or update each area independently without changing each input's declared branch.
+- **FR-008**: CI Nix setup MUST trust and use the same public substituters and signing keys configured for both hosts, in addition to the repository's Cachix cache.
 - **FR-003**: The developer environment MUST provide the Tack command used by the documented maintenance workflow.
 - **FR-004**: Scheduled and manually triggered CI MUST update Tack pins and prepare a reviewable pull request when the committed pin lock changes.
-- **FR-005**: The update workflow MUST provide its GitHub API token as `GH_TOKEN` only in the update job step; it MUST NOT persist the token in configuration, logs, or the Nix store.
+- **FR-005**: The update workflow MUST provide its GitHub API token as `GH_TOKEN` only in the update job step; it MUST NOT commit the token, write it to Nix settings, print it to logs, or copy it into the Nix store.
 - **FR-006**: The feature MUST preserve state-version values and existing security boundaries.
 
 ### Invariants
 
 - **INV-001**: Both host outputs, shared modules, and existing CI build targets remain available.
 - **INV-002**: Nix evaluation and build inputs remain pinned and reproducible from committed source data.
-- **INV-003**: Existing `follows` edges are retained; newly suggested transitive follows are not added without compatibility evidence.
+- **INV-003**: Existing direct `follows` edges are retained; transitive follows are added only where the selected branch remains compatible and both host builds pass.
 
 ### Security and State
 
@@ -100,6 +102,8 @@ As the system maintainer, I can run the scheduled or manual update job and recei
 - **SC-001**: Tack reports all configured direct pins from the committed lock and both host builds evaluate using those pins.
 - **SC-002**: The scheduled/manual updater uses `GH_TOKEN` in its step environment and creates a PR for lock changes without widening other workflow credential scopes.
 - **SC-003**: Existing required verification and build jobs remain available for dependency-update pull requests.
+- **SC-004**: Tack can list and selectively update each configured pin group, while the input tree preserves source-specific Nixpkgs follows and branch choices.
+- **SC-005**: CI configures all public host substituters and trusted keys alongside the repository Cachix cache.
 
 ## Current-System Impact
 

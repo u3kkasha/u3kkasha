@@ -1,41 +1,16 @@
 {
   description = "Multi-System Nix Flake";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    dotnet-skills.url = "github:dotnet/skills";
-    dotnet-skills.flake = false;
-    modern-web-guidance.url = "github:GoogleChrome/modern-web-guidance";
-    modern-web-guidance.flake = false;
-    nuxt-ui-skills.url = "github:nuxt/ui";
-    nuxt-ui-skills.flake = false;
-    nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
-    nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager.url = "github:nix-community/home-manager";
-    home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    nix-index-database.url = "github:nix-community/nix-index-database";
-    nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
-    catppuccin.inputs.nixpkgs.follows = "nixpkgs";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
-    devshell.url = "github:numtide/devshell";
-    devshell.inputs.nixpkgs.follows = "nixpkgs";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    catppuccin.url = "github:catppuccin/nix";
-    noctalia.url = "github:noctalia-dev/noctalia";
-    niri-flake.url = "github:sodiboo/niri-flake";
-    llm-agents.url = "github:numtide/llm-agents.nix";
-    nix-skills.url = "github:olafkfreund/nix-skills";
-    nix-skills.inputs.nixpkgs.follows = "nixpkgs";
-    nix-skills.inputs.home-manager.follows = "home-manager";
-    mcp-servers-nix.url = "github:natsukium/mcp-servers-nix";
-    mcp-servers-nix.inputs.nixpkgs.follows = "nixpkgs";
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-    nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
-  };
   outputs =
-    inputs:
+    { self, ... }@args:
     let
+      inputs =
+        (import ./.tack) {
+          overrides = args.tackOverrides or { };
+        }
+        // {
+          inherit self;
+        };
       internal = import ./lib/internal/default.nix { inherit (inputs.nixpkgs) lib; };
       specialArgs = {
         inherit (inputs) self;
@@ -101,8 +76,9 @@
           };
         };
       perSystem =
-        { pkgs, system, ... }:
+        { system, ... }:
         let
+          pkgs = import inputs.nixpkgs { inherit system; };
           treefmt = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
           unitTests = import ./tests/unit.nix {
             inherit pkgs internal;
@@ -116,6 +92,7 @@
           tokenWrapperTests = import ./tests/token-wrapper.nix { inherit pkgs; };
         in
         {
+          _module.args.pkgs = pkgs;
           formatter = treefmt.config.build.wrapper;
           devShells.default = inputs.devshell.legacyPackages.${system}.mkShell {
             imports = [
@@ -166,6 +143,7 @@
             packages = [
               pkgs.nh
               pkgs.nvd
+              pkgs.tack
               pkgs.actionlint
               pkgs.gitleaks
             ];

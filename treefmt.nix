@@ -2,8 +2,12 @@ _: {
   # Used to find the project root
   projectRootFile = "flake.nix";
 
-  # Serena owns its project-local configuration.
-  settings.excludes = [ ".serena/**" ];
+  # Local tools own their generated project configuration.
+  settings.excludes = [
+    ".serena/**"
+    ".tack/default.nix"
+    ".tack/pins.lock.json"
+  ];
 
   # Nix
   # Format Nix files
