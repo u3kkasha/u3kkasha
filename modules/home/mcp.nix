@@ -9,6 +9,7 @@
 let
   inherit (lib) getExe getExe';
   semble = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.semble;
+  codegraph = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codegraph;
 in
 {
   # Packaged MCP servers. mcp-servers-nix evaluates these modules and merges
@@ -48,6 +49,15 @@ in
       # Semble is packaged by llm-agents.nix and exposes a dedicated MCP entry
       # point, so it needs no Python environment or runtime dependency resolver.
       semble.command = getExe' semble "semble-mcp";
+
+      # CodeGraph's packaged MCP transport uses `serve --mcp` over stdio.
+      codegraph = {
+        command = getExe codegraph;
+        args = [
+          "serve"
+          "--mcp"
+        ];
+      };
     };
   };
 }

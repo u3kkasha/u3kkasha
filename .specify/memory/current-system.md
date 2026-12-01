@@ -13,7 +13,7 @@ that evidence. Update it only when implemented behavior changes.
 | Shared Home Manager layer     | Operational       | Home Manager as a NixOS module for the configured user                                       | Both host builds and focused configuration checks |
 | Automatic module discovery    | Operational       | `lib.internal.scanPaths` for NixOS and Home Manager trees                                    | Fixture-based discovery contract check            |
 | Docker container runtime      | Operational       | Conventional rootful Docker Engine and Compose v2                                            | Both VM targets check configured-user access      |
-| Central MCP registry          | Operational       | `programs.mcp.servers` shared by MCP-aware clients                                           | Both host policy evaluations                      |
+| Central MCP registry          | Operational       | `programs.mcp.servers` shared by Codex and OpenCode, including CodeGraph                     | Both host policy evaluations                      |
 | Global Codex skills           | Operational       | Home Manager exposes pinned .NET, Modern Web Guidance, and Nuxt UI skills through Codex      | Both host configuration evaluations               |
 | Headroom integration          | Retired           | Intentionally removed; MCP server, proxy, and packages pruned                                | Removed from configuration                        |
 | Local developer workflow      | Operational       | Flake dev shell, `nh`, treefmt (excluding `.serena/**`), Actionlint, Gitleaks, and Git hooks | Targeted checks and host-specific pre-push build  |
@@ -106,7 +106,8 @@ checked-in `niri.kdl` source contains a marker where the bare-metal host supplie
 
 Agent applications are selected explicitly from the Tack-pinned `llm-agents.nix` input.
 Packaged MCP servers come from `mcp-servers-nix`; hosted servers remain explicit registry
-entries. Local MCP commands resolve to Nix store binaries rather than `npx`, `uvx`, or
+entries. CodeGraph uses its pinned `codegraph serve --mcp` stdio command in the same shared
+registry. Local MCP commands resolve to Nix store binaries rather than `npx`, `uvx`, or
 similar runtime resolvers. GitHub credentials are obtained by the GitHub MCP wrapper from
 `gh auth token` instead of being exported at shell startup. Managed Bash and Nushell
 shells also pass `gh auth token` to each `nix` invocation through process-scoped
