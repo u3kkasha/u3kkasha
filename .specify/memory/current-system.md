@@ -6,19 +6,19 @@ that evidence. Update it only when implemented behavior changes.
 
 ## Capability Status
 
-| Capability                    | Status            | Supported path                                                                               | Verification                                      |
-| ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Bare-metal NixOS host         | Operational       | `nixosConfigurations.nixos`                                                                  | `nix build .#nixos-build`                         |
-| WSL NixOS host                | Operational       | `nixosConfigurations.nixos-wsl`                                                              | `nix build .#nixos-wsl-build`                     |
-| Shared Home Manager layer     | Operational       | Home Manager as a NixOS module for the configured user                                       | Both host builds and focused configuration checks |
-| Automatic module discovery    | Operational       | `lib.internal.scanPaths` for NixOS and Home Manager trees                                    | Fixture-based discovery contract check            |
-| Docker container runtime      | Operational       | Conventional rootful Docker Engine and Compose v2                                            | Both VM targets check configured-user access      |
-| Central MCP registry          | Operational       | `programs.mcp.servers` shared by Codex and OpenCode, including CodeGraph                     | Both host policy evaluations                      |
-| Global Codex skills           | Operational       | Home Manager exposes pinned .NET, Modern Web Guidance, and Nuxt UI skills through Codex      | Both host configuration evaluations               |
-| Headroom integration          | Retired           | Intentionally removed; MCP server, proxy, and packages pruned                                | Removed from configuration                        |
-| Local developer workflow      | Operational       | Flake dev shell, `nh`, treefmt (excluding `.serena/**`), Actionlint, Gitleaks, and Git hooks | Targeted checks and host-specific pre-push build  |
-| VM integration verification   | Operational in CI | Bare-metal and WSL-mock test derivations                                                     | `nix build .#vm-test-nixos .#vm-test-wsl-mock`    |
-| Spec-driven change governance | Operational       | Spec Kit Codex skills, Nix templates, and system-memory hook                                 | `.specify/scripts/bash/validate-project.sh`       |
+| Capability                    | Status            | Supported path                                                                                     | Verification                                      |
+| ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Bare-metal NixOS host         | Operational       | `nixosConfigurations.nixos`                                                                        | `nix build .#nixos-build`                         |
+| WSL NixOS host                | Operational       | `nixosConfigurations.nixos-wsl`                                                                    | `nix build .#nixos-wsl-build`                     |
+| Shared Home Manager layer     | Operational       | Home Manager as a NixOS module for the configured user                                             | Both host builds and focused configuration checks |
+| Automatic module discovery    | Operational       | `lib.internal.scanPaths` for NixOS and Home Manager trees                                          | Fixture-based discovery contract check            |
+| Docker container runtime      | Operational       | Conventional rootful Docker Engine and Compose v2                                                  | Both VM targets check configured-user access      |
+| Central MCP registry          | Operational       | `programs.mcp.servers` shared by Codex and OpenCode, including CodeGraph                           | Both host policy evaluations                      |
+| Global Codex skills           | Operational       | Home Manager exposes pinned .NET, Modern Web Guidance, Nuxt UI, Vue, and Nuxt skills through Codex | Both host configuration evaluations               |
+| Headroom integration          | Retired           | Intentionally removed; MCP server, proxy, and packages pruned                                      | Removed from configuration                        |
+| Local developer workflow      | Operational       | Flake dev shell, `nh`, treefmt (excluding `.serena/**`), Actionlint, Gitleaks, and Git hooks       | Targeted checks and host-specific pre-push build  |
+| VM integration verification   | Operational in CI | Bare-metal and WSL-mock test derivations                                                           | `nix build .#vm-test-nixos .#vm-test-wsl-mock`    |
+| Spec-driven change governance | Operational       | Spec Kit Codex skills, Nix templates, and system-memory hook                                       | `.specify/scripts/bash/validate-project.sh`       |
 
 Status vocabulary: **Operational** is supported and verifiable; **Partial** works with a
 documented limitation; **Planned** is accepted but not implemented; **Retired** is

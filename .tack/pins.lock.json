@@ -1,5 +1,6 @@
 {
   "$declared": {
+    "antfu-skills": "github:antfu/skills",
     "catppuccin": "github:catppuccin/nix",
     "devshell": "github:numtide/devshell",
     "dotnet-skills": "github:dotnet/skills",
@@ -17,6 +18,19 @@
     "noctalia": "github:noctalia-dev/noctalia",
     "nuxt-ui-skills": "github:nuxt/ui",
     "treefmt-nix": "github:numtide/treefmt-nix"
+  },
+  "antfu-skills": {
+    "type": "github",
+    "owner": "antfu",
+    "repo": "skills",
+    "rev": "0ecc25a6dcc805074133f7315fb6965450c70990",
+    "narHash": "sha256-HHc2baoEU7n9m04HTnp4uFwtUZqmn6Cc80ABLToBVWo=",
+    "lastModified": 1795739766,
+    "archive": {
+      "hash": "sha256-voIegXOoBxPoNEkDBuF9R+WU1knNOLOwrkxPUKwCYXA=",
+      "outHash": "sha256-0Y6G1Ftgb0wyoK2rttcs8KbIhK+sycsmTWiO3FYsMDA="
+    },
+    "public": true
   },
   "catppuccin": {
     "type": "github",

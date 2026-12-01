@@ -17,6 +17,7 @@ let
     ;
   modernWebGuidance = inputs.modern-web-guidance;
   nuxtUiSkill = inputs.nuxt-ui-skills;
+  antfuSkills = inputs.antfu-skills;
   dotnetSkillSource = inputs.dotnet-skills;
   dotnetSkillEntries = lib.concatMap (
     plugin:
@@ -66,6 +67,8 @@ in
     programs.codex.skills = dotnetSkills // {
       modern-web-guidance = "${modernWebGuidance}/skills/modern-web-guidance";
       nuxt-ui = "${nuxtUiSkill}/skills/nuxt-ui";
+      vue = "${antfuSkills}/skills/vue";
+      nuxt = "${antfuSkills}/skills/nuxt";
     };
 
     programs.nix-skills = {

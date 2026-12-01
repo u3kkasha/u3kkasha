@@ -154,3 +154,8 @@ group = "tooling"
 
 [inputs.treefmt-nix.follows]
 nixpkgs = "nixpkgs"
+
+[inputs.antfu-skills]
+url = "github:antfu/skills"
+type = "fetch"
+group = "agents"
