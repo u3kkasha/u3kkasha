@@ -92,10 +92,11 @@ Modern Web Guidance skill installs its instructions and guides without bundling 
 or adding Node; agents can follow its upstream CLI guidance when relevant. The central MCP
 integration provides agent tools. Git is installed and configured by the shared Home
 Manager `programs.git` module for the configured user.
-The shared Home Manager layer configures identical global instructions for Codex at
-`~/.codex/AGENTS.md` and OpenCode at `~/.config/opencode/AGENTS.md` through their native
-context options, using one host-neutral source. OpenCode also loads the repository's
-`AGENTS.md`, the Spec Kit constitution, and current-system document.
+The shared Home Manager layer generates global instructions for Codex at
+`~/.codex/AGENTS.md` and OpenCode at `~/.config/opencode/AGENTS.md` from one Nix string
+template. Home Manager interpolates the target NixOS host name and whether it uses WSL at
+evaluation time, so both agents receive the configured host context. OpenCode also loads the
+repository's `AGENTS.md`, the Spec Kit constitution, and current-system document.
 GUI-aware modules follow `internal.gui.enable`; the WSL host disables it, including pointer
 cursor configuration and the Bibata cursor package.
 
