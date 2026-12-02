@@ -7,10 +7,9 @@ let
   agentInstructions = ''
     # System
 
-    This is a NixOS system.
+    This is ${if config.internal.wsl.enable then "NixOS (WSL)" else "NixOS"}.
 
     - Host: `${config.internal.hostName}`
-    - Environment: ${if config.internal.wsl.enable then "WSL (NixOS-WSL)" else "bare-metal"}
 
     If a required CLI tool is unavailable, obtain it by prefixing the command with Nix Comma (`,`).
 
