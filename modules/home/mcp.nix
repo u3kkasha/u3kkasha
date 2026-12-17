@@ -27,7 +27,6 @@ in
     nixos.enable = true;
 
     playwright.enable = true;
-
   };
 
   programs.mcp = {
@@ -58,6 +57,20 @@ in
           "--mcp"
         ];
       };
+
+      # Pin the experimental server source while letting uvx manage its Python
+      # runtime dependencies; ast-grep itself comes from the nixpkgs package.
+      ast-grep = {
+        command = getExe' pkgs.uv "uvx";
+        args = [
+          "--from"
+          "git+https://github.com/ast-grep/ast-grep-mcp.git@b1fc10b2bee45a6996b307ac2fffe7308defdeed"
+          "ast-grep-server"
+        ];
+        env.AST_GREP_PATH = getExe pkgs.ast-grep;
+      };
     };
   };
+
+  home.packages = [ pkgs.ast-grep ];
 }

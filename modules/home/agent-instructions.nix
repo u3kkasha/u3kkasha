@@ -17,6 +17,8 @@ let
 
     DuckDB is installed as a system CLI for interactive SQL and local analytical queries.
 
+    For structural code search with ast-grep, follow the [ast-grep MCP rule-writing guide](https://github.com/ast-grep/ast-grep-mcp/blob/main/ast-grep.mdc).
+
     # Python Scripts
 
     Use `uv` with PEP 723 for Python scripts. Declare script dependencies in the
