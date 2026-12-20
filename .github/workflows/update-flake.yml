@@ -32,9 +32,8 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
         with:
           extra-conf: "accept-flake-config = true"
-      - name: Update pins and create or refresh pull request
+      - name: Update Tack pins
         env:
-          GH_TOKEN: ${{ github.token }}
           TACK_SCOPE: ${{ inputs.scope || 'all' }}
         run: |
           set -euo pipefail
@@ -44,43 +43,21 @@ jobs:
           else
             nix develop . --command tack update "$TACK_SCOPE"
           fi
-          if git diff --quiet -- .tack; then
-            echo "Tack pins are already current."
-            exit 0
-          fi
 
-          branch="update_tack_pins"
-          title="chore(nix): update Tack pins"
-          body_file="$(mktemp)"
-          trap 'rm -f "$body_file"' EXIT
-          cat > "$body_file" <<EOF
-          Automated Tack pin update from [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+      - name: Create or refresh pull request
+        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        with:
+          add-paths: .tack
+          branch: update_tack_pins
+          base: main
+          commit-message: "chore(nix): update Tack pins"
+          delete-branch: true
+          title: "chore(nix): update Tack pins"
+          body: |
+            Automated Tack pin update from [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
 
-          Requested input scope: $TACK_SCOPE.
-          Review the pinned input changes and the required CI results before merging.
-          EOF
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git switch --force-create "$branch"
-          git add .tack
-          git commit -m "$title"
-          git push --force --set-upstream origin "$branch"
-
-          if gh pr view "$branch" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh pr edit "$branch" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "$title" \
-              --body-file "$body_file" \
-              --add-label dependencies \
-              --add-label nix
-          else
-            gh pr create \
-              --repo "$GITHUB_REPOSITORY" \
-              --base main \
-              --head "$branch" \
-              --title "$title" \
-              --body-file "$body_file" \
-              --label dependencies \
-              --label nix
-          fi
+            Requested input scope: ${{ inputs.scope || 'all' }}.
+            Review the pinned input changes and the required CI results before merging.
+          labels: |
+            dependencies
+            nix
