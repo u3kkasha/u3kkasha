@@ -145,9 +145,11 @@ both hosts; CI's Nix installer is configured with the same substituters and publ
 alongside the project Cachix cache. The Niri module's
 duplicate cache declaration is disabled. Cache settings apply after NixOS activation; the
 flake does not duplicate cache values as bootstrap hints. Pull-request CI consumes the public
-`u3kkasha` Cachix cache without credentials or publishing; only trusted default-branch push
-and manual jobs receive its write token. Read-only CI checkouts do not persist GitHub
-credentials.
+`u3kkasha` Cachix cache. Verification checks out pull requests without persisting Git
+credentials. PRs authored by the repository
+owner or `github-actions[bot]` receive the Cachix write token and can publish build results;
+other PRs remain read-only. Trusted default-branch pushes and manual Verification runs also
+publish.
 The bare-metal NixOS host trusts only `root` in the Nix daemon. On WSL, NixOS-WSL also
 trusts `ukasha`; trusted-user status is root-equivalent because it allows specifying
 additional binary caches and importing unsigned store objects. Wheel membership alone does
