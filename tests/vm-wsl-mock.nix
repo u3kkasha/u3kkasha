@@ -28,6 +28,41 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     machine.wait_for_unit("multi-user.target")
+    machine.succeed("loginctl enable-linger ${username}")
+    uid = machine.succeed("id -u ${username}").strip()
+    machine.wait_for_unit(f"user@{uid}.service")
+    user_bus = (
+      f"HOME=/home/${username} XDG_CONFIG_HOME=/home/${username}/.config "
+      f"XDG_RUNTIME_DIR=/run/user/{uid} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus"
+    )
+
+    # WSL shell startup must make WSLg variables available to user services.
+    machine.succeed(
+      f"runuser -u ${username} -- env {user_bus} DISPLAY=:74 WAYLAND_DISPLAY=wayland-nu "
+      f"${pkgs.nushell}/bin/nu --login -c 'systemctl --user show-environment' "
+      "| grep -Fx 'DISPLAY=:74'"
+    )
+    machine.succeed(
+      f"runuser -u ${username} -- env {user_bus} DISPLAY=:74 WAYLAND_DISPLAY=wayland-nu "
+      f"${pkgs.nushell}/bin/nu --login -c 'systemctl --user show-environment' "
+      "| grep -Fx 'WAYLAND_DISPLAY=wayland-nu'"
+    )
+    machine.succeed(
+      f"runuser -u ${username} -- env {user_bus} DISPLAY=:73 WAYLAND_DISPLAY=wayland-bash "
+      f"${pkgs.bashInteractive}/bin/bash -ic 'systemctl --user show-environment' "
+      "| grep -Fx 'DISPLAY=:73'"
+    )
+    machine.succeed(
+      f"runuser -u ${username} -- env {user_bus} DISPLAY=:73 WAYLAND_DISPLAY=wayland-bash "
+      f"${pkgs.bashInteractive}/bin/bash -ic 'systemctl --user show-environment' "
+      "| grep -Fx 'WAYLAND_DISPLAY=wayland-bash'"
+    )
+
+    # A headless shell still starts when WSLg variables are not provided.
+    machine.succeed(
+      f"runuser -u ${username} -- env -u DISPLAY -u WAYLAND_DISPLAY {user_bus} "
+      f"${pkgs.nushell}/bin/nu --login -c exit"
+    )
 
     # Verify Docker and Compose are usable by the configured user.
     machine.wait_for_unit("docker.service")
